@@ -1,0 +1,1991 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Discipline OS</title>
+
+<!-- PWA Meta -->
+<meta name="application-name" content="Discipline OS">
+<meta name="description" content="Trading discipline journal — pre-trade checklist, trade log, daily debrief.">
+<meta name="theme-color" content="#0a0c0f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Discipline OS">
+<meta name="msapplication-TileColor" content="#0a0c0f">
+
+<!-- Inline Manifest (avoids needing a separate file) -->
+<link rel="manifest" href="data:application/json,%7B%22name%22%3A%22Discipline+OS+%E2%80%94+Trading+Journal%22%2C%22short_name%22%3A%22Discipline+OS%22%2C%22description%22%3A%22Trading+discipline+journal%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22orientation%22%3A%22portrait%22%2C%22background_color%22%3A%22%230a0c0f%22%2C%22theme_color%22%3A%22%230a0c0f%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg+xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'+viewBox%3D'0+0+512+512'%253E%253Crect+width%3D'512'+height%3D'512'+rx%3D'96'+fill%3D'%230a0c0f'%2F%253E%253Ctext+x%3D'256'+y%3D'340'+text-anchor%3D'middle'+font-size%3D'280'+font-family%3D'serif'%253E%25F0%259F%2593%2588%253C%2Ftext%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%2C%22purpose%22%3A%22any+maskable%22%7D%5D%7D">
+
+<!-- Apple Touch Icon (generated inline SVG → canvas → dataURL via JS) -->
+<link rel="apple-touch-icon" id="ati" sizes="180x180">
+
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<!-- Safe area padding for iPhone notch/home bar -->
+<style>
+  body { padding-bottom: env(safe-area-inset-bottom); }
+  .header { padding-top: max(18px, env(safe-area-inset-top)); }
+</style>
+<style>
+  :root {
+    --bg: #0a0c0f;
+    --surface: #111318;
+    --surface2: #191d24;
+    --border: #1e2530;
+    --border2: #252d3a;
+    --text: #c9d1dc;
+    --text2: #6b7a8d;
+    --text3: #3d4a58;
+    --accent: #00d4aa;
+    --accent2: #0099cc;
+    --danger: #ff4757;
+    --warn: #ffa502;
+    --green: #2ed573;
+    --yellow: #ffd32a;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'Space Grotesk', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    padding: 0;
+    overflow-x: hidden;
+  }
+
+  /* Scanline overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px);
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* Header */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 18px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 36px;
+    height: 36px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+  }
+
+  .logo-text {
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--accent);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .logo-sub {
+    font-size: 11px;
+    color: var(--text2);
+    letter-spacing: 1px;
+    font-family: var(--mono);
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .date-display {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text2);
+  }
+
+  .streak-badge {
+    background: rgba(0, 212, 170, 0.1);
+    border: 1px solid rgba(0, 212, 170, 0.3);
+    color: var(--accent);
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 0;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    overflow-x: auto;
+  }
+
+  .tab {
+    padding: 14px 22px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text2);
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+    font-family: var(--mono);
+    text-transform: uppercase;
+    font-size: 11px;
+  }
+
+  .tab:hover { color: var(--text); }
+  .tab.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  /* Main Layout */
+  .main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 32px 24px;
+  }
+
+  .panel {
+    display: none;
+  }
+  .panel.active { display: block; }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px;
+    margin-bottom: 20px;
+  }
+
+  .card-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text2);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .card-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .card-title span {
+    color: var(--accent);
+    font-size: 14px;
+  }
+
+  /* Checklist */
+  .checklist-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 14px 16px;
+    border-radius: 8px;
+    margin-bottom: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+
+  .checklist-item:hover {
+    border-color: var(--border2);
+    background: #1d2230;
+  }
+
+  .checklist-item.checked {
+    border-color: rgba(0, 212, 170, 0.2);
+    background: rgba(0, 212, 170, 0.04);
+  }
+
+  .checklist-item.checked .item-text {
+    color: var(--text2);
+  }
+
+  .checklist-item.critical {
+    border-left: 3px solid var(--danger);
+  }
+
+  .checklist-item.critical.checked {
+    border-left-color: var(--accent);
+  }
+
+  .check-box {
+    width: 22px;
+    height: 22px;
+    border: 2px solid var(--border2);
+    border-radius: 5px;
+    flex-shrink: 0;
+    margin-top: 1px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    font-size: 13px;
+  }
+
+  .checklist-item.checked .check-box {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #000;
+  }
+
+  .item-content { flex: 1; }
+
+  .item-text {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1.4;
+  }
+
+  .item-sub {
+    font-size: 12px;
+    color: var(--text2);
+    margin-top: 4px;
+    font-family: var(--mono);
+  }
+
+  .item-tag {
+    font-size: 10px;
+    font-family: var(--mono);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-weight: 600;
+    letter-spacing: 1px;
+  }
+
+  .tag-critical { background: rgba(255,71,87,0.15); color: var(--danger); }
+  .tag-model { background: rgba(0,153,204,0.15); color: var(--accent2); }
+  .tag-psych { background: rgba(255,165,2,0.15); color: var(--warn); }
+  .tag-risk { background: rgba(255,71,87,0.15); color: var(--danger); }
+
+  /* Progress bar */
+  .progress-wrap {
+    margin-bottom: 24px;
+    padding: 16px 20px;
+    background: var(--surface2);
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+
+  .progress-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  .progress-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .progress-pct {
+    font-family: var(--mono);
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  .progress-bar-bg {
+    background: var(--border);
+    border-radius: 4px;
+    height: 6px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    border-radius: 4px;
+    transition: width 0.4s ease;
+    width: 0%;
+  }
+
+  .progress-msg {
+    font-size: 12px;
+    color: var(--text2);
+    margin-top: 8px;
+    font-family: var(--mono);
+  }
+
+  /* VETO GATE */
+  .veto-gate {
+    background: rgba(255, 71, 87, 0.07);
+    border: 1px solid rgba(255, 71, 87, 0.25);
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .veto-icon { font-size: 28px; }
+
+  .veto-text strong {
+    display: block;
+    color: var(--danger);
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .veto-text p {
+    font-size: 13px;
+    color: var(--text2);
+  }
+
+  /* Input fields */
+  .form-group {
+    margin-bottom: 18px;
+  }
+
+  .form-label {
+    display: block;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text2);
+    margin-bottom: 8px;
+  }
+
+  .form-input, .form-select, .form-textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s;
+    appearance: none;
+  }
+
+  .form-input:focus, .form-select:focus, .form-textarea:focus {
+    border-color: var(--accent);
+  }
+
+  .form-select option { background: var(--surface2); }
+
+  .form-textarea {
+    resize: vertical;
+    min-height: 80px;
+    font-family: var(--sans);
+    font-size: 14px;
+  }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .form-row.three { grid-template-columns: 1fr 1fr 1fr; }
+
+  /* Mood selector */
+  .mood-grid {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .mood-btn {
+    padding: 10px 18px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text2);
+    cursor: pointer;
+    font-size: 13px;
+    font-family: var(--sans);
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .mood-btn:hover { border-color: var(--border2); }
+  .mood-btn.selected {
+    border-color: var(--accent);
+    background: rgba(0, 212, 170, 0.08);
+    color: var(--accent);
+  }
+
+  /* Emotion scale */
+  .scale-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .scale-label {
+    font-size: 11px;
+    color: var(--text2);
+    font-family: var(--mono);
+    width: 80px;
+  }
+
+  .scale-btns { display: flex; gap: 6px; }
+
+  .scale-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text2);
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .scale-btn:hover { border-color: var(--border2); color: var(--text); }
+
+  .scale-btn.sel-1 { background: rgba(255,71,87,0.2); border-color: var(--danger); color: var(--danger); }
+  .scale-btn.sel-2 { background: rgba(255,71,87,0.12); border-color: rgba(255,71,87,0.4); color: #ff8c96; }
+  .scale-btn.sel-3 { background: rgba(255,165,2,0.15); border-color: var(--warn); color: var(--warn); }
+  .scale-btn.sel-4 { background: rgba(0,212,170,0.1); border-color: rgba(0,212,170,0.4); color: #7fffdb; }
+  .scale-btn.sel-5 { background: rgba(0,212,170,0.2); border-color: var(--accent); color: var(--accent); }
+
+  /* Action buttons */
+  .btn {
+    padding: 12px 28px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    transition: all 0.2s;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+  }
+
+  .btn-primary:hover {
+    background: #00f0c0;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 20px rgba(0,212,170,0.3);
+  }
+
+  .btn-danger {
+    background: rgba(255,71,87,0.15);
+    color: var(--danger);
+    border: 1px solid rgba(255,71,87,0.3);
+  }
+
+  .btn-danger:hover {
+    background: rgba(255,71,87,0.25);
+  }
+
+  .btn-outline {
+    background: transparent;
+    color: var(--text2);
+    border: 1px solid var(--border2);
+  }
+
+  .btn-outline:hover {
+    color: var(--text);
+    border-color: var(--text2);
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 12px;
+    margin-top: 24px;
+    align-items: center;
+  }
+
+  /* Trade log table */
+  .trade-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+
+  .trade-table th {
+    padding: 10px 14px;
+    text-align: left;
+    color: var(--text2);
+    font-weight: 500;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    font-size: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .trade-table td {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+  }
+
+  .trade-table tr:last-child td { border-bottom: none; }
+  .trade-table tr:hover td { background: var(--surface2); }
+
+  .pnl-pos { color: var(--green); }
+  .pnl-neg { color: var(--danger); }
+
+  .rule-tag {
+    display: inline-block;
+    background: rgba(255,71,87,0.12);
+    color: var(--danger);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    margin: 2px;
+  }
+
+  .rule-ok {
+    background: rgba(0,212,170,0.1);
+    color: var(--accent);
+  }
+
+  /* Stats row */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+  }
+
+  .stat-num {
+    font-family: var(--mono);
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+
+  .stat-num.danger { color: var(--danger); }
+  .stat-num.warn { color: var(--warn); }
+
+  .stat-label {
+    font-size: 11px;
+    color: var(--text2);
+    font-family: var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  /* Reflection */
+  .rule-breach-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .breach-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border-radius: 8px;
+    background: rgba(255,71,87,0.06);
+    border: 1px solid rgba(255,71,87,0.15);
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  .breach-item.acknowledged {
+    background: rgba(0,212,170,0.04);
+    border-color: rgba(0,212,170,0.15);
+  }
+
+  .breach-check {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,71,87,0.4);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    color: transparent;
+    transition: all 0.2s;
+  }
+
+  .breach-item.acknowledged .breach-check {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #000;
+  }
+
+  /* Commitment box */
+  .commitment-box {
+    background: linear-gradient(135deg, rgba(0,212,170,0.06), rgba(0,153,204,0.06));
+    border: 1px solid rgba(0,212,170,0.2);
+    border-radius: 12px;
+    padding: 24px;
+    text-align: center;
+    margin-top: 20px;
+  }
+
+  .commitment-box h3 {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--accent);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .commitment-box p {
+    font-size: 15px;
+    color: var(--text);
+    line-height: 1.7;
+    font-style: italic;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    right: 30px;
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    padding: 14px 22px;
+    border-radius: 10px;
+    font-family: var(--mono);
+    font-size: 13px;
+    z-index: 9998;
+    transform: translateY(100px);
+    opacity: 0;
+    transition: all 0.3s ease;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+  }
+
+  .toast.show {
+    transform: translateY(0);
+    opacity: 1;
+  }
+
+  .toast.danger {
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+
+  /* Section titles */
+  .section-title {
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+
+  .section-sub {
+    font-size: 13px;
+    color: var(--text2);
+    margin-bottom: 28px;
+    font-family: var(--mono);
+  }
+
+  /* Warning banner */
+  .warn-banner {
+    background: rgba(255,165,2,0.08);
+    border: 1px solid rgba(255,165,2,0.25);
+    border-radius: 8px;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+    font-size: 13px;
+    color: var(--warn);
+    font-family: var(--mono);
+  }
+
+  /* Mirror questions */
+  .mirror-question {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent2);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin-bottom: 14px;
+  }
+
+  .mirror-q {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 10px;
+  }
+
+  .mirror-a {
+    width: 100%;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--border2);
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 13px;
+    padding: 6px 0;
+    outline: none;
+  }
+
+  .mirror-a:focus { border-bottom-color: var(--accent); }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center;
+    padding: 48px 24px;
+    color: var(--text3);
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+
+  .empty-state .empty-icon { font-size: 36px; margin-bottom: 12px; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+  /* PWA Install Banner */
+  .install-banner {
+    position: fixed;
+    bottom: calc(20px + env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%) translateY(120px);
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    border-radius: 14px;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    z-index: 10000;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.6);
+    transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    min-width: 280px;
+    max-width: 90vw;
+  }
+  .install-banner.visible { transform: translateX(-50%) translateY(0); }
+  .install-banner-icon { font-size: 28px; flex-shrink: 0; }
+  .install-banner-text { flex: 1; }
+  .install-banner-text strong { display: block; font-size: 13px; color: var(--text); font-family: var(--mono); }
+  .install-banner-text span { font-size: 11px; color: var(--text2); font-family: var(--mono); }
+  .install-banner-btns { display: flex; gap: 8px; flex-shrink: 0; }
+  .ib-install { background: var(--accent); color: #000; border: none; padding: 8px 14px; border-radius: 8px; font-family: var(--mono); font-size: 11px; font-weight: 600; cursor: pointer; letter-spacing: 0.5px; }
+  .ib-dismiss { background: transparent; color: var(--text2); border: 1px solid var(--border2); padding: 8px 10px; border-radius: 8px; font-family: var(--mono); font-size: 11px; cursor: pointer; }
+
+  /* iOS Install Tip */
+  .ios-tip {
+    position: fixed;
+    bottom: calc(20px + env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%) translateY(200px);
+    background: var(--surface);
+    border: 1px solid rgba(0,212,170,0.3);
+    border-radius: 14px;
+    padding: 16px 20px;
+    z-index: 10000;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.6);
+    transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    max-width: 90vw;
+    text-align: center;
+  }
+  .ios-tip.visible { transform: translateX(-50%) translateY(0); }
+  .ios-tip p { font-family: var(--mono); font-size: 12px; color: var(--text); margin-bottom: 8px; }
+  .ios-tip .ios-steps { font-size: 12px; color: var(--text2); line-height: 2; font-family: var(--mono); }
+  .ios-tip button { margin-top: 10px; background: transparent; color: var(--text2); border: 1px solid var(--border2); padding: 6px 16px; border-radius: 8px; font-family: var(--mono); font-size: 11px; cursor: pointer; }
+
+  /* Offline banner */
+  .offline-bar {
+    background: rgba(255,71,87,0.12);
+    border-bottom: 1px solid rgba(255,71,87,0.3);
+    color: var(--danger);
+    text-align: center;
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 6px;
+    display: none;
+    letter-spacing: 1px;
+  }
+  .offline-bar.show { display: block; }
+
+  @media (max-width: 700px) {
+    .main { padding: 20px 14px; }
+    .header { padding: 14px 16px; }
+    .tabs { padding: 0 16px; }
+    .stats-row { grid-template-columns: repeat(2,1fr); }
+    .form-row, .form-row.three { grid-template-columns: 1fr; }
+    .logo-sub { display: none; }
+    .header-right .streak-badge { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="logo">
+    <div class="logo-icon">📈</div>
+    <div>
+      <div class="logo-text">DISCIPLINE OS</div>
+      <div class="logo-sub">Trading Journal v1.0</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="date-display" id="dateDisplay"></div>
+    <div class="streak-badge" id="streakBadge">🔥 0 day streak</div>
+  </div>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('pre')">① Pre-Trade</div>
+  <div class="tab" onclick="switchTab('entry')">② Trade Entry</div>
+  <div class="tab" onclick="switchTab('post')">③ Post-Trade</div>
+  <div class="tab" onclick="switchTab('eod')">④ End of Day</div>
+  <div class="tab" onclick="switchTab('log')">📋 Trade Log</div>
+</div>
+
+<div class="main">
+
+  <!-- ============ PRE-TRADE ============ -->
+  <div class="panel active" id="panel-pre">
+    <div class="section-title">Pre-Trade Checklist</div>
+    <div class="section-sub">// Complete EVERY item before placing a single trade. No shortcuts.</div>
+
+    <div id="preVetoGate" class="veto-gate" style="display:none;">
+      <div class="veto-icon">🚫</div>
+      <div class="veto-text">
+        <strong>Trade Blocked — Rules Not Met</strong>
+        <p>You cannot proceed until all CRITICAL items are checked. This is the system protecting you.</p>
+      </div>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-header">
+        <span class="progress-label">Pre-Trade Readiness</span>
+        <span class="progress-pct" id="prePct">0%</span>
+      </div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="preBar"></div>
+      </div>
+      <div class="progress-msg" id="preMsg">Complete all checks before entering the market.</div>
+    </div>
+
+    <!-- Mental State -->
+    <div class="card">
+      <div class="card-title"><span>🧠</span> Mental & Emotional State</div>
+
+      <div class="form-group">
+        <div class="form-label">How are you feeling right now?</div>
+        <div class="mood-grid" id="moodGrid">
+          <button class="mood-btn" onclick="selectMood(this,'calm')">😌 Calm</button>
+          <button class="mood-btn" onclick="selectMood(this,'focused')">🎯 Focused</button>
+          <button class="mood-btn" onclick="selectMood(this,'neutral')">😐 Neutral</button>
+          <button class="mood-btn" onclick="selectMood(this,'anxious')">😰 Anxious</button>
+          <button class="mood-btn" onclick="selectMood(this,'greedy')">🤑 Greedy</button>
+          <button class="mood-btn" onclick="selectMood(this,'revenge')">😤 Revenge Mode</button>
+          <button class="mood-btn" onclick="selectMood(this,'fomo')">😱 FOMO</button>
+          <button class="mood-btn" onclick="selectMood(this,'tired')">😴 Tired</button>
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-top:16px;">
+        <div class="form-label">Rate your current state (1=worst, 5=best)</div>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <div class="scale-row">
+            <span class="scale-label">Clarity</span>
+            <div class="scale-btns" data-scale="clarity">
+              <button class="scale-btn" onclick="selectScale(this,'clarity',1)">1</button>
+              <button class="scale-btn" onclick="selectScale(this,'clarity',2)">2</button>
+              <button class="scale-btn" onclick="selectScale(this,'clarity',3)">3</button>
+              <button class="scale-btn" onclick="selectScale(this,'clarity',4)">4</button>
+              <button class="scale-btn" onclick="selectScale(this,'clarity',5)">5</button>
+            </div>
+          </div>
+          <div class="scale-row">
+            <span class="scale-label">Patience</span>
+            <div class="scale-btns" data-scale="patience">
+              <button class="scale-btn" onclick="selectScale(this,'patience',1)">1</button>
+              <button class="scale-btn" onclick="selectScale(this,'patience',2)">2</button>
+              <button class="scale-btn" onclick="selectScale(this,'patience',3)">3</button>
+              <button class="scale-btn" onclick="selectScale(this,'patience',4)">4</button>
+              <button class="scale-btn" onclick="selectScale(this,'patience',5)">5</button>
+            </div>
+          </div>
+          <div class="scale-row">
+            <span class="scale-label">Discipline</span>
+            <div class="scale-btns" data-scale="discipline">
+              <button class="scale-btn" onclick="selectScale(this,'discipline',1)">1</button>
+              <button class="scale-btn" onclick="selectScale(this,'discipline',2)">2</button>
+              <button class="scale-btn" onclick="selectScale(this,'discipline',3)">3</button>
+              <button class="scale-btn" onclick="selectScale(this,'discipline',4)">4</button>
+              <button class="scale-btn" onclick="selectScale(this,'discipline',5)">5</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="warningBadMood" class="warn-banner" style="display:none;">
+        ⚠️ Your emotional state suggests elevated risk. Consider sitting out today or reducing position size by 50%.
+      </div>
+    </div>
+
+    <!-- Model Checks -->
+    <div class="card">
+      <div class="card-title"><span>🤖</span> Model Signal Verification</div>
+      <div id="preChecks1"></div>
+    </div>
+
+    <!-- Risk Management -->
+    <div class="card">
+      <div class="card-title"><span>⚠️</span> Risk Management Gate</div>
+      <div id="preChecks2"></div>
+    </div>
+
+    <!-- Market Context -->
+    <div class="card">
+      <div class="card-title"><span>🌐</span> Market Context</div>
+      <div id="preChecks3"></div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="submitPre()">Checklist Complete — Proceed to Trade Entry →</button>
+      <button class="btn btn-danger" onclick="resetPre()">Reset</button>
+    </div>
+  </div>
+
+  <!-- ============ TRADE ENTRY ============ -->
+  <div class="panel" id="panel-entry">
+    <div class="section-title">Trade Entry Form</div>
+    <div class="section-sub">// Record ONLY model-confirmed trades. Every field is mandatory.</div>
+
+    <div class="card">
+      <div class="card-title"><span>📌</span> Trade Details</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Symbol / Instrument</label>
+          <input type="text" class="form-input" id="tradeSymbol" placeholder="e.g. EURUSD, BTC/USDT">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Direction</label>
+          <select class="form-select" id="tradeDir">
+            <option value="">-- Select --</option>
+            <option value="LONG">📗 LONG</option>
+            <option value="SHORT">📕 SHORT</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row three">
+        <div class="form-group">
+          <label class="form-label">Entry Price</label>
+          <input type="number" class="form-input" id="tradeEntry" placeholder="0.00" step="any">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Stop Loss (from model)</label>
+          <input type="number" class="form-input" id="tradeSL" placeholder="0.00" step="any" oninput="calcRR()">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Take Profit (from model)</label>
+          <input type="number" class="form-input" id="tradeTP" placeholder="0.00" step="any" oninput="calcRR()">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Position Size (units/lots)</label>
+          <input type="number" class="form-input" id="tradeSize" placeholder="0.00" step="any">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Risk % of Account</label>
+          <input type="number" class="form-input" id="tradeRisk" placeholder="e.g. 1.5" step="any" oninput="checkRiskLimit()">
+        </div>
+      </div>
+
+      <div id="rrDisplay" style="display:none; background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:14px 18px; margin-top:4px; font-family:var(--mono); font-size:13px; color:var(--text2);">
+        R:R Ratio → <span id="rrValue" style="color:var(--accent); font-size:16px; font-weight:600;"></span>
+      </div>
+
+      <div id="riskWarning" class="warn-banner" style="display:none; margin-top:14px;">
+        ⚠️ POSITION SIZE TOO HIGH — You're risking more than your rule allows. Reduce size NOW.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>🔍</span> Model Confirmation (Required)</div>
+
+      <div id="entryChecks"></div>
+
+      <div class="form-group" style="margin-top:16px;">
+        <label class="form-label">Screenshot / Chart Reference</label>
+        <input type="text" class="form-input" id="chartRef" placeholder="Screenshot name, TradingView link, or chart ID">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Why are you taking this trade? (model reasoning)</label>
+        <textarea class="form-textarea" id="tradeReason" placeholder="Be specific: What exact signal did your model generate? What confluence do you see?"></textarea>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>🧠</span> The Honest Mirror</div>
+
+      <div class="mirror-question">
+        <div class="mirror-q">Is this trade 100% from your model, or are you bending the rules to take it?</div>
+        <input type="text" class="mirror-a" id="mirror1" placeholder="Answer honestly...">
+      </div>
+      <div class="mirror-question">
+        <div class="mirror-q">If your model hadn't signaled, would you still want to enter this trade?</div>
+        <input type="text" class="mirror-a" id="mirror2" placeholder="Answer honestly...">
+      </div>
+      <div class="mirror-question">
+        <div class="mirror-q">Are you okay if this trade hits SL? (If not, your size is too big)</div>
+        <input type="text" class="mirror-a" id="mirror3" placeholder="Answer honestly...">
+      </div>
+    </div>
+
+    <div class="commitment-box">
+      <h3>⚡ Pre-Trade Commitment</h3>
+      <p id="commitmentText">"I will NOT move my Stop Loss. I will NOT add to this position outside my plan. I will let TP or SL play out. The trade is managed by the model — not my emotions."</p>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="submitEntry()">✅ Confirm & Log Trade</button>
+      <button class="btn btn-outline" onclick="switchTab('pre')">← Back to Pre-Trade</button>
+    </div>
+  </div>
+
+  <!-- ============ POST-TRADE ============ -->
+  <div class="panel" id="panel-post">
+    <div class="section-title">Post-Trade Review</div>
+    <div class="section-sub">// Complete immediately after closing a trade. Honesty required.</div>
+
+    <div class="card">
+      <div class="card-title"><span>📊</span> Trade Outcome</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Symbol</label>
+          <input type="text" class="form-input" id="postSymbol" placeholder="EURUSD">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Outcome</label>
+          <select class="form-select" id="postOutcome">
+            <option value="">-- Select --</option>
+            <option value="TP_HIT">✅ TP Hit (Full)</option>
+            <option value="TP_PARTIAL">🟡 TP Hit (Partial)</option>
+            <option value="SL_HIT">❌ SL Hit</option>
+            <option value="MANUAL_CLOSE">⚡ Manual Close</option>
+            <option value="BREAKEVEN">➖ Breakeven</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">P&L (in $ or R)</label>
+          <input type="number" class="form-input" id="postPnl" placeholder="+2.5R or -1R" step="any">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Trade Duration</label>
+          <input type="text" class="form-input" id="postDuration" placeholder="e.g. 2h 30m">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>🚦</span> Rule Compliance Check</div>
+      <div id="postChecks"></div>
+    </div>
+
+    <div id="ruleBreachSection" style="display:none;" class="card">
+      <div class="card-title"><span>🔴</span> Rule Breach — Acknowledge & Learn</div>
+
+      <div class="rule-breach-list" id="ruleBreachList"></div>
+
+      <div class="form-group" style="margin-top:16px;">
+        <label class="form-label">What triggered the breach? (be honest)</label>
+        <textarea class="form-textarea" id="breachTrigger" placeholder="Was it FOMO? Revenge? Greed? Fear of missing out on more profit?"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">What will you do differently next time?</label>
+        <textarea class="form-textarea" id="breachFix" placeholder="Concrete action: 'I will set an alarm 5 min before market open to complete checklist'"></textarea>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>💬</span> Trade Reflection</div>
+
+      <div class="mirror-question">
+        <div class="mirror-q">Did you follow your entry plan exactly?</div>
+        <input type="text" class="mirror-a" id="post1" placeholder="Yes / No — explain...">
+      </div>
+      <div class="mirror-question">
+        <div class="mirror-q">Did you move/widen your Stop Loss at any point?</div>
+        <input type="text" class="mirror-a" id="post2" placeholder="Yes / No — what happened...">
+      </div>
+      <div class="mirror-question">
+        <div class="mirror-q">What emotion did you feel while in the trade?</div>
+        <input type="text" class="mirror-a" id="post3" placeholder="Describe honestly...">
+      </div>
+      <div class="mirror-question">
+        <div class="mirror-q">If you broke a rule — was the outcome better or worse because of it?</div>
+        <input type="text" class="mirror-a" id="post4" placeholder="Think long-term, not this one trade...">
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="submitPost()">✅ Save Post-Trade Review</button>
+      <button class="btn btn-outline" onclick="switchTab('entry')">← Back</button>
+    </div>
+  </div>
+
+  <!-- ============ END OF DAY ============ -->
+  <div class="panel" id="panel-eod">
+    <div class="section-title">End of Day — Daily Debrief</div>
+    <div class="section-sub">// Do this BEFORE closing your platform. Every. Single. Day.</div>
+
+    <div class="stats-row" id="todayStats">
+      <div class="stat-card">
+        <div class="stat-num" id="statTrades">0</div>
+        <div class="stat-label">Trades Today</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="statDisciplined">0</div>
+        <div class="stat-label">Disciplined</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num danger" id="statBreaches">0</div>
+        <div class="stat-label">Rule Breaches</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="statPnl">+0R</div>
+        <div class="stat-label">Day P&L</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>📋</span> End of Day Checklist</div>
+      <div id="eodChecks"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>📓</span> Daily Journal Entry</div>
+
+      <div class="form-group">
+        <label class="form-label">What went well today?</label>
+        <textarea class="form-textarea" id="eodGood" placeholder="Even one small win counts. Write it."></textarea>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">What needs to improve tomorrow?</label>
+        <textarea class="form-textarea" id="eodImprove" placeholder="Be specific. Vague goals don't change behavior."></textarea>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Did you follow your rules today? If not — WHY?</label>
+        <textarea class="form-textarea" id="eodRules" placeholder="Write it out. The pattern usually reveals itself."></textarea>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Your one commitment for tomorrow</label>
+        <input type="text" class="form-input" id="eodCommit" placeholder="e.g. 'I will only enter after all 9 checklist items are done'">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>📈</span> Weekly Discipline Score</div>
+      <div style="display:flex; align-items:center; gap:24px;">
+        <div style="flex:1">
+          <div class="progress-header">
+            <span class="progress-label">This Week's Discipline Rate</span>
+            <span class="progress-pct" id="weeklyScore">—</span>
+          </div>
+          <div class="progress-bar-bg" style="height:10px; margin-top:8px;">
+            <div class="progress-bar-fill" id="weeklyBar" style="background: linear-gradient(90deg, #ff4757, #ffa502, #00d4aa);"></div>
+          </div>
+          <div class="progress-msg" id="weeklyMsg" style="margin-top:10px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="commitment-box">
+      <h3>🔒 IRON RULES — Read Before Closing</h3>
+      <p>"I built the model. The model makes the decisions. My only job is to execute it — nothing else. Every time I override the model, I'm telling myself I know better. I don't. The account breach proved that. Follow the rules. Every trade. Every time."</p>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="submitEOD()">✅ Save Daily Journal & Close</button>
+    </div>
+  </div>
+
+  <!-- ============ TRADE LOG ============ -->
+  <div class="panel" id="panel-log">
+    <div class="section-title">Trade Log</div>
+    <div class="section-sub">// Your complete trading history. Patterns reveal themselves over time.</div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-num" id="logTotal">0</div>
+        <div class="stat-label">Total Trades</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="logWinRate">0%</div>
+        <div class="stat-label">Win Rate</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num danger" id="logBreaches">0</div>
+        <div class="stat-label">Total Breaches</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="logDiscipline">0%</div>
+        <div class="stat-label">Discipline Rate</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div id="tradeLogBody">
+        <div class="empty-state">
+          <div class="empty-icon">📭</div>
+          No trades logged yet. Complete the Pre-Trade and Trade Entry flow to add trades.
+        </div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-danger" onclick="clearLog()">🗑 Clear All Data</button>
+      <button class="btn btn-outline" onclick="exportLog()">⬇ Export as JSON</button>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ================= DATA =================
+let state = JSON.parse(localStorage.getItem('tdj_state') || '{}');
+if (!state.trades) state.trades = [];
+if (!state.streak) state.streak = 0;
+if (!state.lastDisciplineDay) state.lastDisciplineDay = null;
+if (!state.scales) state.scales = {};
+if (!state.mood) state.mood = null;
+
+function save() {
+  localStorage.setItem('tdj_state', JSON.stringify(state));
+}
+
+// ================= CHECKLIST DATA =================
+const preChecks1 = [
+  { id:'p1_1', text:'My model has generated a clear signal', sub:'No signal = no trade. Period.', tag:'critical', critical:true },
+  { id:'p1_2', text:'I can identify the exact entry trigger from my model', sub:'Can you point to it on the chart right now?', tag:'model', critical:true },
+  { id:'p1_3', text:'The model-provided TP is set and written down', sub:'TP must come from your model, not your feelings', tag:'model', critical:true },
+  { id:'p1_4', text:'The model-provided SL is set and written down', sub:'SL must come from your model — DO NOT widen it later', tag:'critical', critical:true },
+];
+
+const preChecks2 = [
+  { id:'p2_1', text:'Position size is within my max risk % per trade', sub:'If it feels too small, your account is speaking to you', tag:'risk', critical:true },
+  { id:'p2_2', text:'I am NOT in a losing streak of 3+ consecutive losses', sub:'If you are — halve your position size today', tag:'risk', critical:false },
+  { id:'p2_3', text:'I have NOT already hit my daily loss limit', sub:'Daily loss limit hit = no more trades today. Zero.', tag:'critical', critical:true },
+  { id:'p2_4', text:'This position will NOT overlap excessively with open trades', sub:'Check correlated pairs — avoid doubling hidden risk', tag:'risk', critical:false },
+];
+
+const preChecks3 = [
+  { id:'p3_1', text:'No major news events in the next 30 minutes', sub:'Check ForexFactory / economic calendar right now', tag:'model', critical:false },
+  { id:'p3_2', text:'Market session is appropriate for this instrument', sub:'London/NY overlap for FX, proper session for crypto', tag:'model', critical:false },
+  { id:'p3_3', text:'I have reviewed the higher timeframe context', sub:'Where are we relative to key levels?', tag:'model', critical:false },
+];
+
+const entryChecks = [
+  { id:'e1', text:'Entry price matches model signal exactly (no "close enough")', tag:'critical', critical:true },
+  { id:'e2', text:'SL comes directly from model output — I have not adjusted it', tag:'critical', critical:true },
+  { id:'e3', text:'TP comes directly from model output — I have not moved it', tag:'critical', critical:true },
+  { id:'e4', text:'Position size calculated correctly — not guessed', tag:'risk', critical:true },
+  { id:'e5', text:'I will NOT add to this position under any circumstance', tag:'critical', critical:false },
+];
+
+const postChecks = [
+  { id:'pc1', text:'I entered at the model signal price (no early/late entry)', rule:'Early/Late Entry' },
+  { id:'pc2', text:'I used the model SL — I did NOT widen or remove it', rule:'SL Moved/Removed' },
+  { id:'pc3', text:'I used the model TP — I did NOT move it prematurely', rule:'TP Changed Early' },
+  { id:'pc4', text:'Position size was within my pre-defined risk rule', rule:'Oversized Position' },
+  { id:'pc5', text:'I did NOT add to the position after entry', rule:'Unplanned Sizing Up' },
+  { id:'pc6', text:'I closed at model signal — not because of emotion', rule:'Emotional Close' },
+  { id:'pc7', text:'This was a model-confirmed trade — not a random one', rule:'Random/FOMO Trade' },
+];
+
+const eodChecks = [
+  { id:'eod1', text:'All trades for today have been logged in this journal' },
+  { id:'eod2', text:'I have reviewed every rule breach honestly' },
+  { id:'eod3', text:'I have NOT been on platform more than my daily time limit' },
+  { id:'eod4', text:'My account balance is noted and recorded' },
+  { id:'eod5', text:'My trading platform is closed / alerts are set — no more watching charts' },
+  { id:'eod6', text:'I have written tomorrow\'s game plan based on today\'s model signals' },
+];
+
+// ================= RENDER CHECKLISTS =================
+function renderChecklist(containerId, items, prefix) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  container.innerHTML = '';
+  items.forEach(item => {
+    const key = prefix + '_' + item.id;
+    const checked = state[key] || false;
+    const tagMap = { critical:'tag-critical', model:'tag-model', psych:'tag-psych', risk:'tag-risk' };
+    const tagClass = tagMap[item.tag] || '';
+    const tagLabel = item.tag ? item.tag.toUpperCase() : '';
+
+    const div = document.createElement('div');
+    div.className = `checklist-item${checked ? ' checked' : ''}${item.critical ? ' critical' : ''}`;
+    div.id = 'ci_' + key;
+    div.onclick = () => toggleCheck(key, prefix, div, item);
+    div.innerHTML = `
+      <div class="check-box">${checked ? '✓' : ''}</div>
+      <div class="item-content">
+        <div class="item-text">${item.text}</div>
+        ${item.sub ? `<div class="item-sub">${item.sub}</div>` : ''}
+      </div>
+      ${item.tag ? `<span class="item-tag ${tagClass}">${tagLabel}</span>` : ''}
+    `;
+    container.appendChild(div);
+  });
+}
+
+function renderPostChecklist() {
+  const container = document.getElementById('postChecks');
+  if (!container) return;
+  container.innerHTML = '';
+  postChecks.forEach(item => {
+    const key = 'post_' + item.id;
+    const checked = state[key] || false;
+    const div = document.createElement('div');
+    div.className = `checklist-item${checked ? ' checked' : ''}${item.critical ? ' critical' : ''}`;
+    div.onclick = () => togglePostCheck(key, div, item);
+    div.innerHTML = `
+      <div class="check-box">${checked ? '✓' : ''}</div>
+      <div class="item-content">
+        <div class="item-text">${item.text}</div>
+      </div>
+      <span class="item-tag tag-critical" style="font-size:10px;">${item.rule}</span>
+    `;
+    container.appendChild(div);
+  });
+}
+
+function toggleCheck(key, prefix, div, item) {
+  state[key] = !state[key];
+  div.classList.toggle('checked', state[key]);
+  div.querySelector('.check-box').textContent = state[key] ? '✓' : '';
+  save();
+  if (prefix === 'pre') updatePreProgress();
+}
+
+function togglePostCheck(key, div, item) {
+  state[key] = !state[key];
+  div.classList.toggle('checked', state[key]);
+  div.querySelector('.check-box').textContent = state[key] ? '✓' : '';
+  save();
+
+  // Show breach section if any are unchecked
+  const unchecked = postChecks.filter(p => !state['post_' + p.id]);
+  const breachSection = document.getElementById('ruleBreachSection');
+  breachSection.style.display = unchecked.length > 0 ? 'block' : 'none';
+
+  // Render breach items
+  const list = document.getElementById('ruleBreachList');
+  list.innerHTML = '';
+  unchecked.forEach(p => {
+    const bk = 'breach_ack_' + p.id;
+    const ack = state[bk] || false;
+    const div2 = document.createElement('div');
+    div2.className = `breach-item${ack ? ' acknowledged' : ''}`;
+    div2.onclick = () => {
+      state[bk] = !state[bk];
+      save();
+      togglePostCheck(key, div, item);
+    };
+    div2.innerHTML = `
+      <div class="breach-check">${ack ? '✓' : ''}</div>
+      <span>I broke the rule: <strong style="color:var(--danger)">${p.rule}</strong> — click to acknowledge</span>
+    `;
+    list.appendChild(div2);
+  });
+}
+
+// ================= PRE-TRADE PROGRESS =================
+function updatePreProgress() {
+  const allItems = [...preChecks1, ...preChecks2, ...preChecks3];
+  const total = allItems.length;
+  const done = allItems.filter(i => state['pre_' + i.id]).length;
+  const pct = Math.round((done / total) * 100);
+
+  document.getElementById('prePct').textContent = pct + '%';
+  document.getElementById('preBar').style.width = pct + '%';
+
+  const critItems = allItems.filter(i => i.critical);
+  const critDone = critItems.filter(i => state['pre_' + i.id]).length;
+  const allCritDone = critDone === critItems.length;
+
+  document.getElementById('preVetoGate').style.display = (!allCritDone && done > 0) ? 'flex' : 'none';
+
+  const msgs = ['', 'Just getting started...', 'Building momentum...', 'Getting there...', 'Almost ready...', 'Almost ready...', 'Almost ready...', 'Almost ready...', 'Almost ready...', 'Almost ready...', '🟢 Fully armed. You may trade.'];
+  const msgIndex = Math.floor((done / total) * 10);
+  document.getElementById('preMsg').textContent = msgs[msgIndex] || '';
+
+  // Mood warning
+  const badMoods = ['anxious', 'greedy', 'revenge', 'fomo', 'tired'];
+  const isBadMood = badMoods.includes(state.mood);
+  const lowScale = ['clarity','patience','discipline'].some(s => state.scales[s] && state.scales[s] <= 2);
+  document.getElementById('warningBadMood').style.display = (isBadMood || lowScale) ? 'flex' : 'none';
+}
+
+// ================= MOOD & SCALE =================
+function selectMood(btn, mood) {
+  document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  state.mood = mood;
+  save();
+  updatePreProgress();
+}
+
+function selectScale(btn, scaleId, val) {
+  const btns = btn.parentElement.querySelectorAll('.scale-btn');
+  btns.forEach((b, i) => {
+    b.className = 'scale-btn';
+    if (i < val) b.classList.add('sel-' + val);
+  });
+  state.scales[scaleId] = val;
+  save();
+  updatePreProgress();
+}
+
+// ================= R:R CALCULATOR =================
+function calcRR() {
+  const entry = parseFloat(document.getElementById('tradeEntry').value);
+  const sl = parseFloat(document.getElementById('tradeSL').value);
+  const tp = parseFloat(document.getElementById('tradeTP').value);
+
+  if (entry && sl && tp) {
+    const risk = Math.abs(entry - sl);
+    const reward = Math.abs(tp - entry);
+    if (risk > 0) {
+      const rr = (reward / risk).toFixed(2);
+      document.getElementById('rrValue').textContent = '1 : ' + rr;
+      document.getElementById('rrDisplay').style.display = 'block';
+      document.getElementById('rrValue').style.color = rr >= 2 ? 'var(--accent)' : rr >= 1 ? 'var(--warn)' : 'var(--danger)';
+    }
+  }
+}
+
+function checkRiskLimit() {
+  const risk = parseFloat(document.getElementById('tradeRisk').value);
+  document.getElementById('riskWarning').style.display = risk > 2 ? 'flex' : 'none';
+}
+
+// ================= SUBMIT HANDLERS =================
+function submitPre() {
+  const allItems = [...preChecks1, ...preChecks2, ...preChecks3];
+  const critItems = allItems.filter(i => i.critical);
+  const allCritDone = critItems.every(i => state['pre_' + i.id]);
+
+  if (!allCritDone) {
+    showToast('⛔ Complete all CRITICAL items first', 'danger');
+    return;
+  }
+  showToast('✅ Pre-trade checks complete. Proceeding...');
+  setTimeout(() => switchTab('entry'), 800);
+}
+
+function submitEntry() {
+  const symbol = document.getElementById('tradeSymbol').value.trim();
+  const dir = document.getElementById('tradeDir').value;
+  const entry = document.getElementById('tradeEntry').value;
+  const sl = document.getElementById('tradeSL').value;
+  const tp = document.getElementById('tradeTP').value;
+  const size = document.getElementById('tradeSize').value;
+  const reason = document.getElementById('tradeReason').value.trim();
+
+  if (!symbol || !dir || !entry || !sl || !tp || !size || !reason) {
+    showToast('⚠️ Fill in all required fields', 'danger');
+    return;
+  }
+
+  // Save current trade
+  state.currentTrade = { symbol, dir, entry, sl, tp, size, reason, timestamp: new Date().toISOString() };
+  save();
+
+  showToast('📌 Trade logged — awaiting outcome');
+  setTimeout(() => switchTab('post'), 800);
+}
+
+function submitPost() {
+  const outcome = document.getElementById('postOutcome').value;
+  const pnl = document.getElementById('postPnl').value;
+  const symbol = document.getElementById('postSymbol').value || (state.currentTrade?.symbol || 'N/A');
+
+  if (!outcome) {
+    showToast('⚠️ Select an outcome', 'danger');
+    return;
+  }
+
+  const ruleBreaches = postChecks.filter(p => !state['post_' + p.id]).map(p => p.rule);
+  const disciplined = ruleBreaches.length === 0;
+
+  const trade = {
+    ...state.currentTrade,
+    symbol,
+    outcome,
+    pnl,
+    ruleBreaches,
+    disciplined,
+    post1: document.getElementById('post1').value,
+    post2: document.getElementById('post2').value,
+    closedAt: new Date().toISOString(),
+    date: new Date().toLocaleDateString()
+  };
+
+  state.trades.push(trade);
+
+  // Update streak
+  if (disciplined) {
+    const today = new Date().toDateString();
+    if (state.lastDisciplineDay !== today) {
+      state.streak = (state.streak || 0) + 1;
+      state.lastDisciplineDay = today;
+    }
+  } else {
+    // Only reset if major breach
+    if (ruleBreaches.length >= 2) state.streak = 0;
+  }
+
+  // Clear post checks
+  postChecks.forEach(p => { state['post_' + p.id] = false; });
+  save();
+
+  updateStreakBadge();
+  updateLogStats();
+  showToast(disciplined ? '🏆 Disciplined trade saved!' : '📝 Trade saved — review your breaches');
+  setTimeout(() => switchTab('eod'), 900);
+}
+
+function submitEOD() {
+  const good = document.getElementById('eodGood').value;
+  const improve = document.getElementById('eodImprove').value;
+  const commit = document.getElementById('eodCommit').value;
+
+  if (!good || !improve) {
+    showToast('⚠️ Complete the journal entries', 'danger');
+    return;
+  }
+
+  const eodEntry = {
+    date: new Date().toLocaleDateString(),
+    good, improve,
+    rules: document.getElementById('eodRules').value,
+    commit,
+    timestamp: new Date().toISOString()
+  };
+
+  if (!state.eodLogs) state.eodLogs = [];
+  state.eodLogs.push(eodEntry);
+  save();
+
+  showToast('✅ Day closed. See you tomorrow. Stay disciplined. 🔒');
+}
+
+// ================= EOD STATS =================
+function updateEODStats() {
+  const today = new Date().toLocaleDateString();
+  const todayTrades = state.trades.filter(t => t.date === today);
+  const disciplined = todayTrades.filter(t => t.disciplined).length;
+  const breaches = todayTrades.filter(t => !t.disciplined).length;
+  const pnl = todayTrades.reduce((a, t) => a + (parseFloat(t.pnl) || 0), 0);
+
+  document.getElementById('statTrades').textContent = todayTrades.length;
+  document.getElementById('statDisciplined').textContent = disciplined;
+  document.getElementById('statBreaches').textContent = breaches;
+  document.getElementById('statPnl').textContent = (pnl >= 0 ? '+' : '') + pnl.toFixed(1) + 'R';
+  document.getElementById('statPnl').className = 'stat-num ' + (pnl >= 0 ? '' : 'danger');
+
+  // Weekly score
+  const allTradesThisWeek = state.trades.slice(-20);
+  if (allTradesThisWeek.length > 0) {
+    const weekDisciplineRate = Math.round((allTradesThisWeek.filter(t=>t.disciplined).length / allTradesThisWeek.length) * 100);
+    document.getElementById('weeklyScore').textContent = weekDisciplineRate + '%';
+    document.getElementById('weeklyBar').style.width = weekDisciplineRate + '%';
+    const msgs2 = ['','Struggling — reduce size & review rules','Struggling — review your rules carefully','Getting better — stay consistent','Good discipline — keep it up!','🏆 Elite discipline!'];
+    document.getElementById('weeklyMsg').textContent = msgs2[Math.floor(weekDisciplineRate/20)] || '';
+  }
+}
+
+// ================= LOG =================
+function updateLogStats() {
+  const trades = state.trades;
+  document.getElementById('logTotal').textContent = trades.length;
+  if (trades.length === 0) return;
+
+  const wins = trades.filter(t => t.outcome === 'TP_HIT' || t.outcome === 'TP_PARTIAL').length;
+  const wr = Math.round((wins / trades.length) * 100);
+  const disciplined = trades.filter(t => t.disciplined).length;
+  const dr = Math.round((disciplined / trades.length) * 100);
+  const totalBreaches = trades.reduce((a, t) => a + (t.ruleBreaches?.length || 0), 0);
+
+  document.getElementById('logWinRate').textContent = wr + '%';
+  document.getElementById('logBreaches').textContent = totalBreaches;
+  document.getElementById('logDiscipline').textContent = dr + '%';
+  document.getElementById('logDiscipline').className = 'stat-num ' + (dr >= 80 ? '' : dr >= 60 ? 'warn' : 'danger');
+
+  const tbody = document.getElementById('tradeLogBody');
+  if (trades.length === 0) {
+    tbody.innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div>No trades yet.</div>';
+    return;
+  }
+
+  let html = `<table class="trade-table">
+    <thead><tr>
+      <th>Date</th><th>Symbol</th><th>Dir</th><th>Outcome</th><th>P&L</th><th>Discipline</th><th>Breaches</th>
+    </tr></thead><tbody>`;
+
+  [...trades].reverse().forEach(t => {
+    const outcomeIcon = { TP_HIT:'✅', TP_PARTIAL:'🟡', SL_HIT:'❌', MANUAL_CLOSE:'⚡', BREAKEVEN:'➖' };
+    const pnlNum = parseFloat(t.pnl) || 0;
+    const breachTags = t.ruleBreaches?.map(r => `<span class="rule-tag">${r}</span>`).join('') || '<span class="rule-tag rule-ok">Clean ✓</span>';
+    html += `<tr>
+      <td>${t.date || '—'}</td>
+      <td style="color:var(--accent);font-weight:600;">${t.symbol || '—'}</td>
+      <td>${t.dir || '—'}</td>
+      <td>${outcomeIcon[t.outcome] || '?'} ${t.outcome?.replace(/_/g,' ') || '—'}</td>
+      <td class="${pnlNum >= 0 ? 'pnl-pos' : 'pnl-neg'}">${pnlNum >= 0 ? '+' : ''}${pnlNum}R</td>
+      <td>${t.disciplined ? '<span style="color:var(--accent)">✓ YES</span>' : '<span style="color:var(--danger)">✗ NO</span>'}</td>
+      <td>${breachTags}</td>
+    </tr>`;
+  });
+
+  html += '</tbody></table>';
+  tbody.innerHTML = html;
+}
+
+// ================= UTILS =================
+function switchTab(id) {
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    const tabIds = ['pre', 'entry', 'post', 'eod', 'log'];
+    t.classList.toggle('active', tabIds[i] === id);
+  });
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + id).classList.add('active');
+
+  if (id === 'eod') updateEODStats();
+  if (id === 'log') updateLogStats();
+}
+
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (type === 'danger' ? ' danger' : '') + ' show';
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function updateStreakBadge() {
+  document.getElementById('streakBadge').textContent = `🔥 ${state.streak} day streak`;
+}
+
+function clearLog() {
+  if (confirm('Clear ALL trading data? This cannot be undone.')) {
+    state.trades = [];
+    state.streak = 0;
+    save();
+    updateLogStats();
+    showToast('🗑 Data cleared');
+  }
+}
+
+function exportLog() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'trading_journal_' + new Date().toISOString().split('T')[0] + '.json';
+  a.click();
+}
+
+function resetPre() {
+  [...preChecks1, ...preChecks2, ...preChecks3].forEach(i => { state['pre_' + i.id] = false; });
+  state.mood = null;
+  state.scales = {};
+  save();
+  document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('selected'));
+  renderChecklist('preChecks1', preChecks1, 'pre');
+  renderChecklist('preChecks2', preChecks2, 'pre');
+  renderChecklist('preChecks3', preChecks3, 'pre');
+  document.querySelectorAll('.scale-btn').forEach(b => b.className = 'scale-btn');
+  updatePreProgress();
+  showToast('🔄 Checklist reset');
+}
+
+// ================= INIT =================
+function init() {
+  document.getElementById('dateDisplay').textContent = new Date().toLocaleDateString('en-US', {
+    weekday: 'long', year: 'numeric', month: 'short', day: 'numeric'
+  });
+
+  renderChecklist('preChecks1', preChecks1, 'pre');
+  renderChecklist('preChecks2', preChecks2, 'pre');
+  renderChecklist('preChecks3', preChecks3, 'pre');
+  renderChecklist('entryChecks', entryChecks, 'entry');
+  renderPostChecklist();
+  renderChecklist('eodChecks', eodChecks, 'eod');
+  updatePreProgress();
+  updateStreakBadge();
+  updateLogStats();
+
+  // Restore mood
+  if (state.mood) {
+    document.querySelectorAll('.mood-btn').forEach(b => {
+      if (b.getAttribute('onclick').includes("'"+state.mood+"'")) b.classList.add('selected');
+    });
+  }
+
+  // Restore scales
+  Object.entries(state.scales || {}).forEach(([scaleId, val]) => {
+    const container = document.querySelector(`[data-scale="${scaleId}"]`);
+    if (container) {
+      const btns = container.querySelectorAll('.scale-btn');
+      btns.forEach((b, i) => {
+        b.className = 'scale-btn';
+        if (i < val) b.classList.add('sel-' + val);
+      });
+    }
+  });
+}
+
+init();
+</script>
+
+<!-- ============ PWA INSTALL BANNER ============ -->
+<div class="offline-bar" id="offlineBar">⚡ OFFLINE MODE — All data saved locally</div>
+
+<div class="install-banner" id="installBanner">
+  <div class="install-banner-icon">📈</div>
+  <div class="install-banner-text">
+    <strong>Install Discipline OS</strong>
+    <span>Add to home screen for quick access</span>
+  </div>
+  <div class="install-banner-btns">
+    <button class="ib-install" onclick="installPWA()">INSTALL</button>
+    <button class="ib-dismiss" onclick="dismissBanner()">✕</button>
+  </div>
+</div>
+
+<div class="ios-tip" id="iosTip">
+  <p>📲 Install Discipline OS</p>
+  <div class="ios-steps">
+    Tap <strong style="color:var(--accent2)">Share ⎋</strong> in Safari<br>
+    Then tap <strong style="color:var(--accent)">"Add to Home Screen" ＋</strong>
+  </div>
+  <button onclick="document.getElementById('iosTip').classList.remove('visible')">Got it</button>
+</div>
+
+<script>
+// ===== APPLE TOUCH ICON (generated via canvas) =====
+(function() {
+  try {
+    const c = document.createElement('canvas');
+    c.width = c.height = 180;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#0a0c0f';
+    const r = 36;
+    ctx.beginPath();
+    ctx.moveTo(r, 0); ctx.lineTo(180-r, 0);
+    ctx.quadraticCurveTo(180, 0, 180, r);
+    ctx.lineTo(180, 180-r); ctx.quadraticCurveTo(180, 180, 180-r, 180);
+    ctx.lineTo(r, 180); ctx.quadraticCurveTo(0, 180, 0, 180-r);
+    ctx.lineTo(0, r); ctx.quadraticCurveTo(0, 0, r, 0);
+    ctx.closePath(); ctx.fill();
+    ctx.font = '110px serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('📈', 90, 95);
+    document.getElementById('ati').href = c.toDataURL('image/png');
+  } catch(e) {}
+})();
+
+// ===== SERVICE WORKER (inline blob) =====
+(function() {
+  if (!('serviceWorker' in navigator)) return;
+  const swCode = `
+const CACHE = 'discipline-os-v1';
+const ASSETS = [self.location.href.replace('/sw-inline','')];
+
+self.addEventListener('install', e => {
+  e.waitUntil(
+    caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil(
+    caches.keys().then(keys =>
+      Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))
+    ).then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET') return;
+  e.respondWith(
+    caches.match(e.request).then(cached => {
+      const fresh = fetch(e.request).then(res => {
+        if (res && res.status === 200) {
+          const clone = res.clone();
+          caches.open(CACHE).then(c => c.put(e.request, clone));
+        }
+        return res;
+      }).catch(() => cached);
+      return cached || fresh;
+    })
+  );
+});
+`;
+  const blob = new Blob([swCode], { type: 'application/javascript' });
+  const swUrl = URL.createObjectURL(blob);
+  navigator.serviceWorker.register(swUrl, { scope: './' })
+    .then(reg => { console.log('[PWA] SW registered'); })
+    .catch(err => { console.warn('[PWA] SW failed (expected on file://):', err.message); });
+})();
+
+// ===== INSTALL PROMPT =====
+let deferredPrompt = null;
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  // Show banner after 3 seconds if not already installed
+  if (!sessionStorage.getItem('pwa_banner_dismissed')) {
+    setTimeout(() => {
+      document.getElementById('installBanner').classList.add('visible');
+    }, 3000);
+  }
+});
+
+function installPWA() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(choice => {
+    if (choice.outcome === 'accepted') {
+      showToast('✅ Discipline OS installed!');
+    }
+    deferredPrompt = null;
+    document.getElementById('installBanner').classList.remove('visible');
+  });
+}
+
+function dismissBanner() {
+  document.getElementById('installBanner').classList.remove('visible');
+  sessionStorage.setItem('pwa_banner_dismissed', '1');
+}
+
+window.addEventListener('appinstalled', () => {
+  document.getElementById('installBanner').classList.remove('visible');
+  showToast('🔒 App installed — discipline locked in.');
+});
+
+// ===== iOS INSTALL TIP =====
+(function() {
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const isSafari = /safari/i.test(navigator.userAgent) && !/chrome/i.test(navigator.userAgent);
+  const isStandalone = window.navigator.standalone === true;
+  if (isIOS && isSafari && !isStandalone && !sessionStorage.getItem('ios_tip_dismissed')) {
+    setTimeout(() => {
+      document.getElementById('iosTip').classList.add('visible');
+      sessionStorage.setItem('ios_tip_dismissed', '1');
+    }, 4000);
+  }
+})();
+
+// ===== OFFLINE INDICATOR =====
+function updateOnlineStatus() {
+  document.getElementById('offlineBar').classList.toggle('show', !navigator.onLine);
+}
+window.addEventListener('online', updateOnlineStatus);
+window.addEventListener('offline', updateOnlineStatus);
+updateOnlineStatus();
+
+// ===== WAKE LOCK (keep screen on while trading) =====
+let wakeLock = null;
+async function requestWakeLock() {
+  if ('wakeLock' in navigator) {
+    try {
+      wakeLock = await navigator.wakeLock.request('screen');
+    } catch(e) {}
+  }
+}
+requestWakeLock();
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') requestWakeLock();
+});
+</script>
+</body>
+</html>
